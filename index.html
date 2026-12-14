@@ -9,7 +9,8 @@
 <meta name="theme-color" content="#f1f0ec">
 <meta property="og:title" content="94 Arq | Arquitetura e interiores">
 <meta property="og:description" content="Criamos espaços com a sua identidade. Rio Claro e região, e projetos online.">
-<meta property="og:image" content="img/og.jpg">
+<meta property="og:image" content="https://azeugral.github.io/94-arq/img/og.jpg">
+<meta property="og:url" content="https://azeugral.github.io/94-arq/">
 <meta property="og:type" content="website">
 <link rel="icon" href="img/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -24,15 +25,19 @@
 </head>
 <body>
 
-<header class="nav" id="topo">
-  <a class="marca" href="#topo" aria-label="94 Arq, início"><svg class="logo-mini" aria-hidden="true"><use href="#logo"/></svg></a>
-  <nav class="links" aria-label="Seções">
+<header class="nav">
+  <a class="marca" href="#inicio" data-topo aria-label="94 Arq, início"><svg class="logo-mini" aria-hidden="true"><use href="#logo"/></svg></a>
+  <nav class="links" id="menu" aria-label="Seções">
     <a href="#projetos">Projetos</a>
     <a href="#antes">Antes e depois</a>
     <a href="#sobre">O 94A</a>
     <a href="#depoimentos">Clientes</a>
+    <a href="#marcar">Como funciona</a>
   </nav>
-  <a class="btn btn-nav" href="#marcar">Pedir orçamento</a>
+  <div class="nav-acoes">
+    <a class="btn btn-nav" href="#orcamento">Pedir orçamento</a>
+    <button class="btn btn-linha btn-menu" id="btnMenu" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+  </div>
 </header>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -58,7 +63,7 @@
     <p class="lema">Criamos espaços com a sua identidade.</p>
     <p class="sub">Arquitetura e interiores por Bruna Biasotti e Camila Cecagno · Rio Claro e região · projetos online</p>
     <div class="acoes">
-      <a class="btn" href="#marcar">Pedir orçamento</a>
+      <a class="btn" href="#orcamento">Pedir orçamento</a>
       <a class="btn btn-linha" href="#projetos">Ver projetos</a>
     </div>
   </div>
@@ -69,12 +74,12 @@
     <h2>Projetos</h2>
     <p>Casas, apartamentos, lojas e fachadas, do primeiro desenho em 3D ao acompanhamento da obra.</p>
   </div>
-  <div class="filtros rev" role="tablist" aria-label="Filtrar projetos">
-    <button class="on" data-f="todos">Todos</button>
-    <button data-f="interiores">Interiores</button>
-    <button data-f="comercial">Comercial</button>
-    <button data-f="fachadas">Fachadas</button>
-    <button data-f="externas">Áreas externas</button>
+  <div class="filtros rev" role="group" aria-label="Filtrar projetos">
+    <button type="button" class="on" aria-pressed="true" data-f="todos">Todos</button>
+    <button type="button" aria-pressed="false" data-f="interiores">Interiores</button>
+    <button type="button" aria-pressed="false" data-f="comercial">Comercial</button>
+    <button type="button" aria-pressed="false" data-f="fachadas">Fachadas</button>
+    <button type="button" aria-pressed="false" data-f="externas">Áreas externas</button>
   </div>
   <div class="grade" id="grade"></div>
   <div class="mais"><button class="btn btn-linha" id="verMais">Ver mais projetos</button></div>
@@ -150,7 +155,7 @@
     <li class="rev"><h3>Acompanhamento</h3><p>Seguimos a obra até a entrega, para o projeto sair do papel como foi desenhado.</p></li>
   </ol>
 
-  <form class="form rev" id="form" novalidate>
+  <form class="form rev" id="orcamento" novalidate>
     <h3 class="form-tit">Pedir orçamento</h3>
     <label class="campo"><span>Seu nome</span><input name="nome" autocomplete="name" required><em class="erro" hidden>Escreva o seu nome.</em></label>
     <fieldset class="campo"><legend>Que tipo de projeto?</legend>
@@ -207,6 +212,7 @@
 <footer class="rodape">
   <svg class="logo-rodape" aria-hidden="true"><use href="#logo"/></svg>
   <p>94 Arq · Arquitetura e interiores · Rio Claro, SP</p>
+  <a class="topo" href="#inicio" data-topo>Voltar ao topo ↑</a>
   <p class="lrgz">Site por <a href="https://lrgz.com.br" target="_blank" rel="noopener">L R G Z</a></p>
 </footer>
 

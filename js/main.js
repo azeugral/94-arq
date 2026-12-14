@@ -165,8 +165,18 @@
   addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (innerWidth === largura && innerWidth < 760) return; largura = innerWidth; const ps = desenha(); ps.forEach(p => { p.style.strokeDasharray = 'none'; }); }, 150); });
 
   /* ---------- nav ---------- */
-  const nav = $('.nav');
+  const nav = $('.nav'), btnMenu = $('#btnMenu');
   addEventListener('scroll', () => nav.classList.toggle('rolou', scrollY > 10), { passive: true });
+  const menu = aberto => { nav.classList.toggle('menu-on', aberto); btnMenu.setAttribute('aria-expanded', aberto); btnMenu.textContent = aberto ? 'Fechar' : 'Menu'; };
+  btnMenu.addEventListener('click', () => menu(!nav.classList.contains('menu-on')));
+  $$('#menu a, .nav .btn-nav').forEach(a => a.addEventListener('click', () => menu(false)));
+  addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classList.contains('menu-on')) { menu(false); btnMenu.focus(); } });
+  document.addEventListener('click', e => { if (nav.classList.contains('menu-on') && !nav.contains(e.target)) menu(false); });
+  // logo e "voltar ao topo": rolam até o início e limpam o # da barra
+  $$('[data-topo]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault(); menu(false); scrollTo({ top: 0, behavior: reduz ? 'auto' : 'smooth' });
+    history.replaceState(null, '', location.pathname + location.search);
+  }));
 
   /* ---------- projetos ---------- */
   const grade = $('#grade'), OB = window.OBRAS || [];
@@ -182,7 +192,7 @@
     $('#verMais').parentElement.hidden = lista.length <= limite;
   }
   $$('.filtros button').forEach(b => b.addEventListener('click', () => {
-    $$('.filtros button').forEach(x => x.classList.toggle('on', x === b)); filtro = b.dataset.f; limite = 24; monta();
+    $$('.filtros button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); filtro = b.dataset.f; limite = 24; monta();
   }));
   $('#verMais').addEventListener('click', () => { limite += 24; monta(); });
   monta();
@@ -190,27 +200,32 @@
   /* lightbox */
   const lb = $('#lb'), lbImg = $('#lbImg'), lbT = $('#lbT'); let atual = 0;
   function mostra(i) { atual = (i + lista.length) % lista.length; const o = lista[atual]; lbImg.src = `img/f/${o.id}.webp`; lbImg.alt = o.t; lbImg.width = o.w; lbImg.height = o.h; lbT.textContent = o.t; }
-  function abre(i) { mostra(i); lb.hidden = false; document.body.style.overflow = 'hidden'; $('#lbX').focus(); }
-  function fecha() { lb.hidden = true; document.body.style.overflow = ''; }
-  $('#lbX').addEventListener('click', fecha);
+  let volta = null;
+  function abre(i) { volta = document.activeElement; mostra(i); lb.hidden = false; document.body.style.overflow = 'hidden'; $('#lbX').focus(); }
+  function fecha(semFoco) { lb.hidden = true; document.body.style.overflow = ''; if (semFoco !== true && volta) volta.focus({ preventScroll: true }); }
+  $('#lbX').addEventListener('click', () => fecha());
   $('#lbP').addEventListener('click', () => mostra(atual - 1));
   $('#lbS').addEventListener('click', () => mostra(atual + 1));
   lb.addEventListener('click', e => { if (e.target === lb) fecha(); });
+  // Tab fica dentro do lightbox
+  lb.addEventListener('keydown', e => { if (e.key !== 'Tab') return; const f = $$('button', lb), a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } });
   addEventListener('keydown', e => { if (lb.hidden) return; if (e.key === 'Escape') fecha(); if (e.key === 'ArrowLeft') mostra(atual - 1); if (e.key === 'ArrowRight') mostra(atual + 1); });
   let tx = 0; lb.addEventListener('touchstart', e => tx = e.touches[0].clientX, { passive: true });
   lb.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 50) mostra(atual + (dx < 0 ? 1 : -1)); });
   const TIPO = { interiores: 'Interiores residenciais', comercial: 'Comercial (loja, clínica, escritório)', fachadas: 'Fachada', externas: 'Área gourmet ou externa' };
   $('#lbQuero').addEventListener('click', () => {
-    const o = lista[atual]; fecha();
-    const r = $(`#form input[name=tipo][value="${TIPO[o.cat]}"]`); if (r) r.checked = true;
-    const ideia = $('#form textarea[name=ideia]'); ideia.value = `Gostei do projeto “${o.t}” e quero algo nessa linha.`;
-    $('#form').scrollIntoView({ behavior: reduz ? 'auto' : 'smooth', block: 'start' });
-    setTimeout(() => $('#form input[name=nome]').focus({ preventScroll: true }), 700);
+    const o = lista[atual]; fecha(true);
+    const r = $(`#orcamento input[name=tipo][value="${TIPO[o.cat]}"]`); if (r) r.checked = true;
+    const ideia = $('#orcamento textarea[name=ideia]'); ideia.value = `Gostei do projeto “${o.t}” e quero algo nessa linha.`;
+    // o foco só entra quando a rolagem termina: focar no meio interrompe a rolagem suave
+    let feito = false; const foca = () => { if (feito) return; feito = true; $('#orcamento input[name=nome]').focus({ preventScroll: true }); };
+    addEventListener('scrollend', foca, { once: true }); setTimeout(foca, 1400);
+    $('#orcamento').scrollIntoView({ behavior: reduz ? 'auto' : 'smooth', block: 'start' });
   });
 
   /* ---------- formulário ---------- */
   const NUM = { camila: ['5519998522526', 'Camila'], bruna: ['5519981788208', 'Bruna'] };
-  $('#form').addEventListener('submit', e => {
+  $('#orcamento').addEventListener('submit', e => {
     e.preventDefault(); const f = e.target, v = n => (f.elements[n].value || '').trim();
     const nome = v('nome'), erro = $('.erro', f);
     if (!nome) { erro.hidden = false; f.elements.nome.focus(); return; } erro.hidden = true;
@@ -222,7 +237,7 @@
     linhas.push('', '(pedido enviado pelo site)');
     window.open(`https://wa.me/${num}?text=${encodeURIComponent(linhas.join('\n'))}`, '_blank', 'noopener');
   });
-  $('#form input[name=nome]').addEventListener('input', () => $('#form .erro').hidden = true);
+  $('#orcamento input[name=nome]').addEventListener('input', () => $('#orcamento .erro').hidden = true);
 
   /* ---------- entrada ao rolar ---------- */
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('vis'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
