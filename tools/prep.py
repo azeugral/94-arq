@@ -22,7 +22,7 @@ OBRAS = [
  ('029_DJ1wWtPx-_k_1', 'comercial', 'Loja Natura, Shopping Rio Claro', .5, 0),
  ('104_Conb_V3uUUq', 'fachadas', 'Residência I&M', .55, 1),
  ('075_CwDEzXqOMLB', 'externas', 'Área gourmet com churrasqueira e forno de pizza', .5, 1),
- ('094_Cq531VMOLYI_1', 'interiores', 'Cozinha C&J', .45, 1),
+ ('094_Cq531VMOLYI_1', 'interiores', 'Cozinha C&J', .45, 'brd'),
  ('018_DT-lBtZjkdv_4', 'comercial', 'Studio de estética Bruna Sales', .5, 0),
  ('049_C7MhHKGuSxr_1', 'fachadas', 'Nova sede da ONG Pé na Rua', .5, 'bc'),
  ('058_C4wCFduu3ZQ', 'externas', 'Canto de descanso com jardim vertical', .5, 0),
@@ -41,7 +41,7 @@ OBRAS = [
  ('071_CyjKkSgOEgr_1', 'interiores', 'Suíte master J&H', .45, 1),
  ('114_Cj0I0wHOxWT', 'comercial', 'Sala de atendimento monocromática', .5, 1),
  ('099_CqBUd9quO-w', 'fachadas', 'Fachada comercial em ACM azul com ripado', .45, 1),
- ('066_C0wjLcTRVoK_1', 'interiores', 'Studio de 30 m² com cor (projeto online)', .55, 1),
+ ('066_C0wjLcTRVoK_1', 'interiores', 'Studio de 30 m² com cor (projeto online)', .55, 'bld+brd'),
  ('117_Ci-8YDSOIbE_1', 'comercial', 'Choperia D\u2019Ville', .35, 1),
  ('120_Ch2JgTQOqyx_1', 'fachadas', 'Fachada da clínica CSM', .45, 1),
  ('074_CwpnUySOyif_3', 'interiores', 'Ap 34, sala em azul e rosa', .5, 1),
@@ -60,7 +60,7 @@ OBRAS = [
  ('108_CnpEmy7uW3N', 'comercial', 'Acesso em laranja de loja Natura', .5, 0),
 ]
 EXTRA = [  # usados no hero, antes × depois e sobre (não entram na grade)
- ('004_DejvKeYIDSE_3', 'bc+tc'), ('120_Ch2JgTQOqyx_2', 1), ('094_Cq531VMOLYI_3', 1),
+ ('004_DejvKeYIDSE_3', 'bc+tc'), ('120_Ch2JgTQOqyx_2', 1), ('094_Cq531VMOLYI_3', 'brd'),
  ('121_ChlEvuNFlPU', 0), ('123_ChIhJYwOsFG', 0), ('124_ChFOuzDuXOF', 0), ('109_Cnhr_WZOltr', 0),
 ]
 
@@ -83,15 +83,15 @@ LAMA = ort.InferenceSession(os.path.join(FER, 'lama', 'lama_fp32.onnx'), provide
 def tira_marca(im, pos='br'):
     """Marca d'água '94 ARQ' (traço claro). pos: br (canto inf. dir.), bc (centro embaixo), tc (texto no topo)."""
     a = np.array(im); h, w = a.shape[:2]
-    if pos == 'br':
-        bw, bh = (int(w * .17), int(h * .22)) if w >= h else (int(w * .22), int(h * .17)); x0, y0 = w - bw, h - bh
+    if pos in ('br', 'brd', 'bld'):
+        bw, bh = (int(w * .17), int(h * .22)) if w >= h else (int(w * .22), int(h * .17)); x0, y0 = (0 if pos == 'bld' else w - bw), h - bh
     elif pos == 'bc':
         bw, bh = int(w * .26), int(h * .26); x0, y0 = (w - bw) // 2, h - bh
     else:
         bw, bh = int(w * .3), int(h * .16); x0, y0 = (w - bw) // 2, 0
     box = cv2.cvtColor(a[y0:y0 + bh, x0:x0 + bw], cv2.COLOR_RGB2GRAY).astype(np.int16)
     bg = cv2.medianBlur(box.astype(np.uint8), 31).astype(np.int16)
-    m = ((box - bg) > 14).astype(np.uint8)  # só o que é mais claro que o fundo (a marca é branca)
+    m = ((np.abs(box - bg) > 11) if pos in ('brd', 'bld') else ((box - bg) > 14)).astype(np.uint8)  # brd/bld: marca clara ou escura
     m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
     n, lab, st, _ = cv2.connectedComponentsWithStats(m)
     keep = np.zeros_like(m)
@@ -100,9 +100,9 @@ def tira_marca(im, pos='br'):
         if ar > 8 and ar < .35 * ww * hh + 40: keep[lab == i] = 1
     if keep.sum() < 40: return im
     ys, xs = np.where(keep); k2 = np.zeros_like(keep)
-    k2[max(0, ys.min() - 6):ys.max() + 6, max(0, xs.min() - 6):xs.max() + 6] = keep[max(0, ys.min() - 6):ys.max() + 6, max(0, xs.min() - 6):xs.max() + 6]
+    k2[max(0, ys.min() - 8):ys.max() + 8, max(0, xs.min() - 8):xs.max() + 8] = m[max(0, ys.min() - 8):ys.max() + 8, max(0, xs.min() - 8):xs.max() + 8]  # tudo dentro da caixa da marca (inclui o R do ARQ)
     mask = np.zeros((h, w), np.uint8); mask[y0:y0 + bh, x0:x0 + bw] = k2
-    if pos != 'br':  # marca no meio da foto: cobre o retângulo inteiro (o ARQ fino escapa da detecção)
+    if pos in ('bc', 'tc'):  # cobre o retângulo inteiro da marca: cobre o retângulo inteiro (o ARQ fino escapa da detecção)
         yy, xx = np.where(mask); ex, ey = int((xx.max() - xx.min()) * .3) + 8, int((yy.max() - yy.min()) * .3) + 8
         mask[max(0, yy.min() - ey):min(h, yy.max() + ey + (int((yy.max() - yy.min()) * .35) if pos == 'bc' else 0)), max(0, xx.min() - ex):min(w, xx.max() + ex)] = 1
     mask = cv2.dilate(mask, np.ones((11, 11), np.uint8))
@@ -131,7 +131,7 @@ def full(im, name):
 dados = []
 for i, (name, cat, tit, fx, wm) in enumerate(OBRAS):
     im = up(name)
-    for ps in (['br'] if wm == 1 else wm.split('+') if wm else []): im = tira_marca(im, ps)
+    for ps in (['brd'] if wm == 1 else wm.split('+') if wm else []): im = tira_marca(im, ps)
     im.save(os.path.join(TMP, name + '_limpa.jpg'), quality=92)
     corta(im, 4 / 5, fx).resize((720, 900), Image.LANCZOS).save(os.path.join(SITE, 'img/g', name + '.webp'), 'WEBP', quality=82)
     fw, fh = full(im, name)
@@ -139,7 +139,7 @@ for i, (name, cat, tit, fx, wm) in enumerate(OBRAS):
     print(i, name, im.size, flush=True)
 for name, wm in EXTRA:
     im = up(name)
-    for ps in (['br'] if wm == 1 else wm.split('+') if wm else []): im = tira_marca(im, ps)
+    for ps in (['brd'] if wm == 1 else wm.split('+') if wm else []): im = tira_marca(im, ps)
     im.save(os.path.join(TMP, name + '_limpa.jpg'), quality=92)
     full(im, name); print('extra', name, im.size, flush=True)
 with open(os.path.join(SITE, 'js', 'dados.js'), 'w', encoding='utf-8') as f:
