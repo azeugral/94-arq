@@ -176,7 +176,7 @@
     grade.innerHTML = '';
     lista.slice(0, limite).forEach((o, i) => {
       const b = document.createElement('button'); b.className = 'item'; b.type = 'button'; b.setAttribute('aria-label', 'Ampliar: ' + o.t);
-      b.innerHTML = `<img src="img/g/${o.id}.webp" alt="${o.t}" width="720" height="900" draggable="false"><span class="leg">${o.t}</span>`;
+      b.innerHTML = `<img src="img/g/${o.id}.webp" alt="${o.t}" width="720" height="900" draggable="false">`;
       b.addEventListener('click', () => abre(i)); grade.appendChild(b);
     });
     $('#verMais').parentElement.hidden = lista.length <= limite;
